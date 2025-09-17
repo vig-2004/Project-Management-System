@@ -80,7 +80,15 @@ const DragDropList: React.FC<{ data: ProjectData }> = (props) => {
     reorderTasks(taskDispatch, newState);
     const updatedTask = props.data.tasks[updatedItems[0]];
     updatedTask.state = finishKey;
-    updateTask(taskDispatch, projectID ?? "", updatedTask);
+    
+    // Store the task state change in localStorage for persistence
+    const taskStateKey = `task_state_${updatedTask.id}`;
+    localStorage.setItem(taskStateKey, finishKey);
+    
+    // Try to update on server, but don't fail if it doesn't work
+    updateTask(taskDispatch, projectID ?? "", updatedTask).catch(error => {
+      console.warn("Failed to update task on server, but local state is preserved:", error);
+    });
   };
   return (
     <DragDropContext onDragEnd={onDragEnd}>

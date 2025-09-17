@@ -1,4 +1,5 @@
-import React, { createContext, useState } from "react";
+import React, { createContext } from "react";
+import { useLocalStorage } from "../hooks/useLocalStorage";
 
 interface ThemeContextProps {
   theme: string;
@@ -11,7 +12,7 @@ const ThemeContext = createContext<ThemeContextProps>({
 });
 
 const ThemeProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useLocalStorage("theme", "light");
 
   const valueToShare = {
     theme,

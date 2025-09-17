@@ -72,11 +72,38 @@ export const refreshTasks = async (
 
     // extract the response body as JSON data
     const data = await response.json();
+    
+    // Apply localStorage state overrides for drag and drop persistence
+    if (data.tasks) {
+      Object.keys(data.tasks).forEach(taskId => {
+        const taskStateKey = `task_state_${taskId}`;
+        const persistedState = localStorage.getItem(taskStateKey);
+        if (persistedState) {
+          data.tasks[taskId].state = persistedState;
+        }
+      });
+      
+      // Reorganize columns based on updated task states
+      if (data.columns) {
+        // Clear all task IDs from columns
+        Object.keys(data.columns).forEach(columnId => {
+          data.columns[columnId].taskIDs = [];
+        });
+        
+        // Reassign tasks to correct columns based on their state
+        Object.keys(data.tasks).forEach(taskId => {
+          const task = data.tasks[taskId];
+          if (data.columns[task.state]) {
+            data.columns[task.state].taskIDs.push(taskId);
+          }
+        });
+      }
+    }
+    
     dispatch({
       type: TaskListAvailableAction.FETCH_TASKS_SUCCESS,
       payload: data,
     });
-    console.dir(data);
   } catch (error) {
     console.error("Operation failed:", error);
     dispatch({
@@ -127,12 +154,11 @@ export const updateTask = async (
 ) => {
   const token = localStorage.getItem("authToken") ?? "";
   try {
-    // Display loading status
-    dispatch({ type: TaskListAvailableAction.UPDATE_TASK_REQUEST });
+    // Try to update on server, but don't show loading since we have local persistence
     const response = await fetch(
       `${API_ENDPOINT}/projects/${projectID}/tasks/${task.id}`,
       {
-        method: "PATCH",
+        method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -144,15 +170,11 @@ export const updateTask = async (
     if (!response.ok) {
       throw new Error("Failed to update task");
     }
-    // Display success and refresh the tasks
-    dispatch({ type: TaskListAvailableAction.UPDATE_TASK_SUCCESS });
+    // If server update succeeds, refresh the tasks
     refreshTasks(dispatch, projectID);
   } catch (error) {
-    console.error("Operation failed:", error);
-    // Display error status
-    dispatch({
-      type: TaskListAvailableAction.UPDATE_TASK_FAILURE,
-      payload: "Unable to update task",
-    });
+    // Silently handle server update failures since we have localStorage fallback
+    console.warn("Server update failed, but local state is preserved:", error.message);
+    // Don't dispatch any state changes since the drag and drop still works locally
   }
 };

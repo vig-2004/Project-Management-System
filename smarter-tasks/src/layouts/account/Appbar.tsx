@@ -22,6 +22,12 @@ const Appbar = () => {
   const { theme, setTheme } = useContext(ThemeContext);
   const [enabled, setEnabled] = useState(theme === "dark");
   const { pathname } = useLocation();
+  
+  // Update enabled state when theme changes
+  useEffect(() => {
+    setEnabled(theme === "dark");
+  }, [theme]);
+  
   const toggleTheme = () => {
     let newTheme = "";
     if (theme === "light") {
@@ -29,7 +35,6 @@ const Appbar = () => {
     } else {
       newTheme = "light";
     }
-    setEnabled(!enabled);
     setTheme(newTheme);
   };
   const [langText, setLangText] = useState(language);
